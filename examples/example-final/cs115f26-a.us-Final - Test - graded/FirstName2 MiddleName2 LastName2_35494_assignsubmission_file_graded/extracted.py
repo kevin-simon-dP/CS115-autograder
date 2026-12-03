@@ -12,8 +12,8 @@ kilos, grams = convert_lbs_to_kg_gm(weight)
 
 # %% [cell 5]
 def check_divisible_in_list(start, end):
-    og_list = range(start, end + 1)
-    print(f' The original list of numbers is {og_list[:-1]}')
+    og_list = list(range(start, end + 1))
+    print(f' The original list of numbers is {og_list}')
     div_list = []
     for x in og_list:
         if x % 7 == 0:

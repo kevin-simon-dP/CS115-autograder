@@ -21,8 +21,8 @@ SECTIONS = [
     ]),
     Function("check_divisible_in_list", params=2, checks=[
         Format("prints both lists", 2.5, compare="printed",
-               cases=[((10, 63), "The original list of numbers is range(10, 63)\n"
-                                 "The list of numbers divisible by 7 are [14, 21, 28, 35, 42, 49, 56, 63]")]),
+               cases=[((5, 17), "The original list of numbers is [5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17]\n"
+                                 "The list of numbers divisible by 7 are [7, 14]")]),
     ]),
 ]
 ```

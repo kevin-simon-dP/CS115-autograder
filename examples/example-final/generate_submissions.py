@@ -59,8 +59,8 @@ Q2 = src(
     # Write the python function code here
     def check_divisible_in_list( start, end ):
         # Change og_list to the appropriate python list
-        og_list = range( start, end+1 )
-        print(f" The original list of numbers is {og_list[:-1]}")
+        og_list = list(range( start, end+1 ))
+        print(f" The original list of numbers is {og_list}")
         div_list = []
         # Write code to test for divisibility by 7
         for x in og_list:

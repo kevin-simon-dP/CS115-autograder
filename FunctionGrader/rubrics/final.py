@@ -33,7 +33,9 @@ SECTIONS = [
                 cases=[
                     (
                         (10, 63),
-                        "The original list of numbers is range(10, 63)\n"
+                        "The original list of numbers is [10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, "
+                        "22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, "
+                        "42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63]\n"
                         "The list of numbers divisible by 7 are [14, 21, 28, 35, 42, 49, 56, 63]",
                     ),
                 ],
@@ -45,7 +47,7 @@ SECTIONS = [
                 cases=[
                     (
                         (5, 17),
-                        "The original list of numbers is range(5, 17)\n"
+                        "The original list of numbers is [5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17]\n"
                         "The list of numbers divisible by 7 are [7, 14]",
                     ),
                 ],
@@ -188,7 +190,7 @@ SECTIONS = [
                 "h. prints the total price of sold artworks",
                 1,
                 kind="diff",
-                expected="The total amount of sold artworks is: 1150.0:",
+                expected="The total amount of sold artworks is 1150.0:",
             ),
         ],
     ),
