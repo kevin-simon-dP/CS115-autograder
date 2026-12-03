@@ -1,21 +1,23 @@
 """Rubric for Final. Total 30 points."""
 
-from rubric import Format, Function
+from rubric import Format, Function, Question
 
 FILENAME_PATTERN = r"CS115-Final-{first}_{last}\.ipynb"
 FILENAME_PENALTY = 0.0
 
-FUNCTIONS = [
+SECTIONS = [
     Function(
         "convert_lbs_to_kg_gm",
         params=1,
         checks=[
             Format(
-                "put test description here",
+                "converts 5 lbs to 2 kg and 267.96 g",
                 5,
-                compare="float,float",
+                compare="float",
+                tolerance=0.01,
                 cases=[
-                    (1, (2.0, 267.96)),
+                    ((5,), (2.0, 267.96)),
+                    ((1,), (0.0, 453.59)),
                 ],
             ),
         ],
@@ -25,40 +27,52 @@ FUNCTIONS = [
         params=2,
         checks=[
             Format(
-                "put test description here",
+                "prints both lists for 10..63",
                 2.5,
-                compare="str",
+                compare="printed",
                 cases=[
-                    ((10,63),
-                    '''
-                    The original list of numbers is range(10, 63)
-                    The list of numbers divisible by 7 are [14, 21, 28, 35, 42, 49, 56, 63]
-                    The original list of numbers is range(5, 17)
-                    The list of numbers divisible by 7 are [7, 14]
-                    '''),
+                    (
+                        (10, 63),
+                        "The original list of numbers is range(10, 63)\n"
+                        "The list of numbers divisible by 7 are [14, 21, 28, 35, 42, 49, 56, 63]",
+                    ),
                 ],
             ),
             Format(
-                "put test description here",
+                "prints both lists for 5..17",
                 2.5,
-                compare="str",
+                compare="printed",
                 cases=[
-                    ((5,17),
-                    '''
-                    The original list of numbers is range(5, 17)
-                    The list of numbers divisible by 7 are [7, 14]
-                    '''),
+                    (
+                        (5, 17),
+                        "The original list of numbers is range(5, 17)\n"
+                        "The list of numbers divisible by 7 are [7, 14]",
+                    ),
                 ],
             ),
         ],
     ),
-    Function(
+    Question(
         "world_capitals",
-        params=0,
         checks=[
-            Format("The capital of France is Paris", 1.0, kind="manual"),
-            Format("The capital of Norway is Oslo", 1.0, kind="manual"),
-            Format("The capital of USA is Not found", 3.0, kind="manual"),
+            Format(
+                "prints the capital of France",
+                1,
+                kind="diff",
+                expected="The capital of France is Paris",
+            ),
+            Format(
+                "prints the capital of Norway",
+                1,
+                kind="diff",
+                expected="The capital of Norway is Oslo",
+            ),
+            Format(
+                "prints 'Not found.' for USA",
+                3,
+                kind="diff",
+                expected="The capital of USA is Not found.",
+            ),
         ],
     ),
     Function(
@@ -66,63 +80,116 @@ FUNCTIONS = [
         params=1,
         checks=[
             Format(
-                "put test description here",
+                "8 -> Brrrr... It's freezing",
                 1,
-                compare="str",
-                cases=[
-                    (8, "Brrrr... It's freezing")),
-                ],
-            ),
-
-            Format(
-                "put test description here",
-                1,
-                compare="str",
-                cases=[
-                    (50, "I am out of here!")),
-                ],
-            ),
-
-            Format(
-                "put test description here",
-                1,
-                compare="str",
-                cases=[
-                    (39.5, "Whew! This day is HOT!")),
-                ],
+                compare="printed",
+                cases=[((8,), "Brrrr... It's freezing")],
             ),
             Format(
-                "put test description here",
+                "50 -> I am out of here!",
                 1,
-                compare="str",
-                cases=[
-                    (23.71, "This looks like a nice day!")),
-                ],
+                compare="printed",
+                cases=[((50,), "I am out of here!")],
             ),
             Format(
-                "put test description here",
+                "39.5 -> Whew! This day is HOT!",
                 1,
-                compare="str",
-                cases=[
-                    (17.48, "This looks like a nice day!")),
-                ],
+                compare="printed",
+                cases=[((39.5,), "Whew! This day is HOT!")],
+            ),
+            Format(
+                "23.71 -> This looks like a nice day!",
+                1,
+                compare="printed",
+                cases=[((23.71,), "This looks like a nice day!")],
+            ),
+            Format(
+                "17.48 -> This looks like a nice day!",
+                1,
+                compare="printed",
+                cases=[((17.48,), "This looks like a nice day!")],
             ),
         ],
     ),
-    Function(
+    Question(
         "gallery",
-        params=0,
         checks=[
-            Format("Print the gallery name and whether it is 'Open' or 'Closed' (1 point)", 1, kind="manual"),
-            Format("Print the title of artwork 'A102'. Print 'Not found' if artwork does not exist. (1 point)", 1, kind="manual"),
-            Format("Add 1 to visitors_today, then print the new value. (1 point)", 1, kind="manual"),
-            Format("Add the artist 'Dev' to the artists list. (1 point)", 1, kind="manual"),
-            Format("Add a new artwork 'A104' with these values: title 'Red Echo', artist 'Dev', year 2024", 1, kind="manual"),
-            Format("Add a new artwork 'A104' with these values: price 520, sold False", 1, kind="manual"),
-            Format("Add a new artwork 'A104' with these values: tags ['abstract', 'red']", 1, kind="manual"),
-            Format("Mark artwork 'A101' as sold, and add the tag 'sale' to its tags list. (1 point)", 1, kind="manual"),
-            Format("Loop over all artworks and print the title of each unsold one. (1 point)", 1, kind="manual"),
-            Format("Calculate the total price of all artworks that are sold (1 point)", 1, kind="manual"),
+            Format(
+                "a. prints the gallery name and Open/Closed",
+                1,
+                kind="diff",
+                expected="The gallery 'Pixel & Paint Gallery' is Open",
+            ),
+            Format(
+                "b. prints the title of artwork A102",
+                1,
+                kind="diff",
+                expected="The artwork 'A102' has title 'City Pulse'",
+            ),
+            Format(
+                "c. prints visitors_today + 1",
+                1,
+                kind="diff",
+                expected="The new count of visitors is 129",
+            ),
+            Format(
+                "d. prints the artists with Dev added",
+                1,
+                kind="diff",
+                expected="The list of artists after addition is ['Ana', 'Ben', 'Chloe', 'Dev']",
+            ),
+            Format(
+                "e1. A104 has title, artist and year",
+                1,
+                kind="expr",
+                compare="subset",
+                expr='gallery["artworks"]["A104"]',
+                expected={"title": "Red Echo", "artist": "Dev", "year": 2024},
+            ),
+            Format(
+                "e2. A104 has price and sold",
+                1,
+                kind="expr",
+                compare="subset",
+                expr='gallery["artworks"]["A104"]',
+                expected={"price": 520, "sold": False},
+            ),
+            Format(
+                "e3. A104 has tags",
+                1,
+                kind="expr",
+                compare="subset",
+                expr='gallery["artworks"]["A104"]',
+                expected={"tags": ["abstract", "red"]},
+            ),
+            Format(
+                "f1. marks A101 as sold (half of f)",
+                0.5,
+                kind="expr",
+                expr='gallery["artworks"]["A101"]["sold"]',
+                expected=True,
+            ),
+            Format(
+                "f2. adds the 'sale' tag to A101 (half of f)",
+                0.5,
+                kind="expr",
+                expr='"sale" in gallery["artworks"]["A101"]["tags"]',
+                expected=True,
+            ),
+            Format(
+                "g. prints the titles of all unsold artworks",
+                1,
+                kind="diff",
+                # Multi-line "contains" requires these three lines to be
+                # adjacent, so an extra (now sold) title fails the check.
+                expected="Here are all the unsold artworks:\nQuiet Garden\nRed Echo",
+            ),
+            Format(
+                "h. prints the total price of sold artworks",
+                1,
+                kind="diff",
+                expected="The total amount of sold artworks is 1150.0:",
+            ),
         ],
     ),
 ]
