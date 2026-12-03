@@ -76,7 +76,7 @@ class Match:
 def _with_closest(missing: list[str], hay_lines: list[str]) -> Match:
     closest: list[tuple[str, str]] = []
     for item in missing:
-        hits = difflib.get_close_matches(item, hay_lines, n=1, cutoff=0.45)
+        hits = difflib.get_close_matches(item, hay_lines, n=1, cutoff=0.6)
         if hits:
             closest.append((item, hits[0]))
     return Match(not missing, missing, closest)

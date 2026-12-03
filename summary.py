@@ -78,7 +78,17 @@ def _issues(rep) -> list[str]:
     issues = [note.splitlines()[0] for note in rep.notes]
     for line in rep.lines:
         if line.earned is not None and line.earned < line.points:
-            reason = line.note.splitlines()[0] if line.note else ""
+            reason = _reason(line.note)
             lost = line.points - line.earned
             issues.append(f"{line.fn}: {line.label} (-{lost:g})" + (f" - {reason}" if reason else ""))
     return issues
+
+
+def _reason(note: str) -> str:
+    """First useful line of a line note (diff notes start with a header)."""
+    lines = [text.strip() for text in note.splitlines() if text.strip()]
+    if not lines:
+        return ""
+    if lines[0].endswith(":") and len(lines) > 1:
+        return lines[1]
+    return lines[0]

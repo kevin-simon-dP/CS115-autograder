@@ -1,0 +1,38 @@
+Auto-graded: 29/30
+Final:       29/30
+[+] full   [-] lost points   [ ] grade by hand
+
+convert_lbs_to_kg_gm
+  [+] 5/5  converts 5 lbs to 2 kg and 267.96 g
+
+check_divisible_in_list
+  [+] 2.5/2.5  prints both lists for 10..63
+  [+] 2.5/2.5  prints both lists for 5..17
+
+world_capitals
+  [+] 1/1  prints the capital of France
+  [+] 1/1  prints the capital of Norway
+  [+] 3/3  prints 'Not found.' for USA
+
+describe_temperature
+  [+] 1/1  8 -> Brrrr... It's freezing
+  [+] 1/1  50 -> I am out of here!
+  [+] 1/1  39.5 -> Whew! This day is HOT!
+  [+] 1/1  23.71 -> This looks like a nice day!
+  [+] 1/1  17.48 -> This looks like a nice day!
+
+gallery
+  [+] 1/1  a. prints the gallery name and Open/Closed
+  [+] 1/1  b. prints the title of artwork A102
+  [-] 0/1  c. prints visitors_today + 1
+        missing expected output:
+          'The new count of visitors is 129'
+        closest actual for 'The new count of visitors is 129': 'The new count of visitors is 130'
+  [+] 1/1  d. prints the artists with Dev added
+  [+] 1/1  e1. A104 has title, artist and year
+  [+] 1/1  e2. A104 has price and sold
+  [+] 1/1  e3. A104 has tags
+  [+] 0.5/0.5  f1. marks A101 as sold (half of f)
+  [+] 0.5/0.5  f2. adds the 'sale' tag to A101 (half of f)
+  [+] 1/1  g. prints the titles of all unsold artworks
+  [+] 1/1  h. prints the total price of sold artworks

@@ -1,0 +1,21 @@
+Autograder summary
+==================
+Generated : 2026-11-12 17:32:29
+Submissions: /Users/simo/DigiPen/CS115/CS115-autograder/cs115f26-a.us-Assignment - Test
+Expected  : /Users/simo/DigiPen/CS115/CS115-autograder/expected.txt
+Output    : /Users/simo/DigiPen/CS115/CS115-autograder/cs115f26-a.us-Assignment - Test - graded
+Graded    : 5 submission(s)
+Matched   : 0
+Review    : 5
+
+MATCHED EXACTLY (no manual review needed)
+-----------------------------------------
+  (none)
+
+NEEDS MANUAL REVIEW
+-------------------
+  FirstName1 MiddleName1 LastName1  -  output differs from expected
+  FirstName2 MiddleName2 LastName2  -  output differs from expected
+  FirstName3 MiddleName3 LastName3  -  output differs from expected
+  FirstName4 MiddleName4 LastName4  -  output differs from expected
+  FirstName5 MiddleName5 LastName5  -  output differs from expected
