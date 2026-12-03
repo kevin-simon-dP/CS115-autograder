@@ -188,7 +188,7 @@ SECTIONS = [
                 "h. prints the total price of sold artworks",
                 1,
                 kind="diff",
-                expected="The total amount of sold artworks is 1150.0:",
+                expected="The total amount of sold artworks is: 1150.0:",
             ),
         ],
     ),
