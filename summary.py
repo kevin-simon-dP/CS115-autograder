@@ -3,52 +3,92 @@
 from __future__ import annotations
 
 import html
+import statistics
+from dataclasses import dataclass
 from datetime import datetime
 from pathlib import Path
 
 MARKDEEP_URL = "https://morgan3d.github.io/markdeep/latest/markdeep.min.js?"
 
 
-def build_summary(
-    submissions: Path,
-    expected: Path,
-    out_dir: Path,
-    matched: list[str],
-    review: list[tuple[str, str]],
-    processed: int,
-) -> str:
-    """Return the contents of summary.txt."""
-    lines = [
-        "Autograder summary",
-        "==================",
-        f"Generated : {datetime.now():%Y-%m-%d %H:%M:%S}",
-        f"Submissions: {submissions}",
-        f"Expected  : {expected}",
-        f"Output    : {out_dir}",
-        f"Graded    : {processed} submission(s)",
-        f"Matched   : {len(matched)}",
-        f"Review    : {len(review)}",
-        "",
-        "MATCHED EXACTLY (no manual review needed)",
-        "-----------------------------------------",
-    ]
-    lines.extend(f"  {name}" for name in sorted(matched))
-    if not matched:
-        lines.append("  (none)")
+@dataclass
+class _Stats:
+    scored: int
+    skipped: int
+    errors: int
+    possible: float
+    mean: float
+    median: float
+    high: float
+    low: float
+    std: float
+    manual: bool
 
-    lines.extend(
-        [
-            "",
-            "NEEDS MANUAL REVIEW",
-            "-------------------",
-        ]
+
+def _score_stats(results: list) -> _Stats:
+    """Score statistics across the submissions that produced a report."""
+    values: list[float] = []
+    possible = 0.0
+    skipped = errors = 0
+    manual = False
+    for r in results:
+        if r.report is None:
+            skipped += 1
+            continue
+        rep = r.report
+        if rep.errored:
+            errors += 1
+        if rep.manual_points():
+            manual = True
+            possible = rep.auto_points()
+            if possible <= 0:
+                continue
+            values.append(max(0.0, rep.auto_earned() - rep.penalty))
+        else:
+            final = rep.final()
+            possible = rep.total
+            if final is None or possible <= 0:
+                continue
+            values.append(final)
+    if not values:
+        return _Stats(0, skipped, errors, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, manual)
+    return _Stats(
+        scored=len(values),
+        skipped=skipped,
+        errors=errors,
+        possible=possible,
+        mean=statistics.fmean(values),
+        median=statistics.median(values),
+        high=max(values),
+        low=min(values),
+        std=statistics.pstdev(values) if len(values) > 1 else 0.0,
+        manual=manual,
     )
-    lines.extend(f"  {name}  -  {reason}" for name, reason in sorted(review))
-    if not review:
-        lines.append("  (none)")
 
-    lines.append("")
-    return "\n".join(lines)
+
+def _score_value(value: float, possible: float) -> str:
+    percent = (100.0 * value / possible) if possible else 0.0
+    return f"{value:.2f}/{possible:g} ({percent:.1f}%)"
+
+
+def _stat_lines(stats: _Stats) -> list[str]:
+    title = "Overall statistics" + (" (auto-graded)" if stats.manual else "")
+    lines = [
+        title,
+        "-" * len(title),
+        f"  {'scored':<11}: {stats.scored}",
+        f"  {'skipped':<11}: {stats.skipped}",
+        f"  {'errors':<11}: {stats.errors}",
+    ]
+    if stats.scored:
+        lines += [
+            f"  {'average':<11}: {_score_value(stats.mean, stats.possible)}",
+            f"  {'median':<11}: {_score_value(stats.median, stats.possible)}",
+            f"  {'high':<11}: {_score_value(stats.high, stats.possible)}",
+            f"  {'low':<11}: {_score_value(stats.low, stats.possible)}",
+            f"  {'std dev':<11}: {stats.std:.2f}",
+        ]
+    return lines
 
 
 def build_score_summary(submissions: Path, rubric: Path, out_dir: Path, results: list) -> str:
@@ -61,6 +101,7 @@ def build_score_summary(submissions: Path, rubric: Path, out_dir: Path, results:
         f"Output     : {out_dir}",
         f"Students   : {len(results)}",
     ]
+    lines += [""] + _stat_lines(_score_stats(results))
     for r in sorted(results, key=lambda s: s.name):
         lines += ["", r.name, "-" * len(r.name)]
         if r.report is None:
@@ -86,42 +127,6 @@ def build_score_summary(submissions: Path, rubric: Path, out_dir: Path, results:
     return "\n".join(lines)
 
 
-def build_summary_markdown(
-    submissions: Path,
-    expected: Path,
-    out_dir: Path,
-    matched: list[str],
-    review: list[tuple[str, str]],
-    processed: int,
-) -> str:
-    """Markdown version of :func:`build_summary`, for Markdeep."""
-    lines = [
-        "# Autograder summary",
-        "",
-        "| Field | Value |",
-        "| --- | --- |",
-        f"| Generated | {_md(f'{datetime.now():%Y-%m-%d %H:%M:%S}')} |",
-        f"| Submissions | `{_md(submissions)}` |",
-        f"| Expected | `{_md(expected)}` |",
-        f"| Output | `{_md(out_dir)}` |",
-        f"| Graded | {processed} submission(s) |",
-        f"| Matched | {len(matched)} |",
-        f"| Review | {len(review)} |",
-        "",
-        "## Matched exactly",
-        "",
-    ]
-    lines.extend(f"- {_md(name)}" for name in sorted(matched))
-    if not matched:
-        lines.append("None.")
-    lines += ["", "## Needs manual review", ""]
-    lines.extend(f"- **{_md(name)}** - {_md(reason)}" for name, reason in sorted(review))
-    if not review:
-        lines.append("None.")
-    lines.append("")
-    return "\n".join(lines)
-
-
 def build_score_summary_markdown(
     submissions: Path, rubric: Path, out_dir: Path, results: list
 ) -> str:
@@ -138,6 +143,26 @@ def build_score_summary_markdown(
         f"| Students | {len(results)} |",
         "",
     ]
+    stats = _score_stats(results)
+    stats_title = "Overall statistics" + (" (auto-graded)" if stats.manual else "")
+    lines += [
+        f"## {stats_title}",
+        "",
+        "| Metric | Value |",
+        "| --- | --- |",
+        f"| Scored | {stats.scored} |",
+        f"| Skipped | {stats.skipped} |",
+        f"| Errors | {stats.errors} |",
+    ]
+    if stats.scored:
+        lines += [
+            f"| Average | {_score_value(stats.mean, stats.possible)} |",
+            f"| Median | {_score_value(stats.median, stats.possible)} |",
+            f"| High | {_score_value(stats.high, stats.possible)} |",
+            f"| Low | {_score_value(stats.low, stats.possible)} |",
+            f"| Std dev | {stats.std:.2f} |",
+        ]
+    lines.append("")
     for r in sorted(results, key=lambda s: s.name):
         lines += [f"## {_md(r.name)}", ""]
         if r.report is None:

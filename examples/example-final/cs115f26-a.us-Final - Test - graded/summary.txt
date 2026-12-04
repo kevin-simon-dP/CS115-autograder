@@ -1,10 +1,21 @@
 Rubric grading summary
 ======================
-Generated  : 2026-12-03 23:57:55
+Generated  : 2026-12-04 00:39:08
 Submissions: /Users/simo/DigiPen/CS115/CS115-autograder/examples/example-final/cs115f26-a.us-Final - Test
-Rubric     : /Users/simo/DigiPen/CS115/CS115-autograder/FunctionGrader/rubrics/final.py
+Rubric     : /Users/simo/DigiPen/CS115/CS115-autograder/Grader/rubrics/final.py
 Output     : /Users/simo/DigiPen/CS115/CS115-autograder/examples/example-final/cs115f26-a.us-Final - Test - graded
 Students   : 5
+
+Overall statistics
+------------------
+  scored     : 5
+  skipped    : 0
+  errors     : 2
+  average    : 20.90/30 (69.7%)
+  median     : 23.50/30 (78.3%)
+  high       : 30.00/30 (100.0%)
+  low        : 0.00/30 (0.0%)
+  std dev    : 10.89
 
 FirstName1 MiddleName1 LastName1
 --------------------------------

@@ -44,8 +44,7 @@ a test call that raised or timed out, or an expression that raised is tagged
 
 # Markdeep summary
 Pass `--markdeep` to also write `summary.md.html` next to `summary.txt`. It is
-a self-rendering Markdeep document of the same summary, for both rubric mode
-and the default diff mode.
+a self-rendering Markdeep document of the same summary.
 
 # Case-insensitive grading
 Pass `--case-insensitive` to lowercase both the expected and actual values
