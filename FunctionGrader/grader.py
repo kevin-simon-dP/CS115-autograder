@@ -10,18 +10,24 @@ import subprocess
 from dataclasses import dataclass, field
 from pathlib import Path
 
+from matching import describe_missing, match
 from rubric import Rubric
 
 HARNESS = Path(__file__).resolve().parent / "harness.py"
+
 
 @dataclass
 class HarnessResult:
     signatures: dict[str, dict] = field(default_factory=dict)   # fn name -> record
     cases: dict[int, dict] = field(default_factory=dict)        # case index -> record
-    load_error: str | None = None     # student script raised while loading
-    load_timeout: bool = False        # student top-level code hung
-    harness_error: str | None = None  # harness itself crashed (stderr tail)
+    exprs: dict[int, dict] = field(default_factory=dict)        # rubric check index -> record
+    output: str = ""                   # stdout produced by the student's script
+    output_truncated: bool = False     # student printed more than the harness keeps
+    load_error: str | None = None      # student script raised while loading
+    load_timeout: bool = False         # student top-level code hung
+    harness_error: str | None = None   # harness itself crashed (stderr tail)
     runs: int = 0
+
 
 def build_env(extra_pythonpath: Path | None) -> dict | None:
     if extra_pythonpath is None:
@@ -30,6 +36,7 @@ def build_env(extra_pythonpath: Path | None) -> dict | None:
     existing = env.get("PYTHONPATH")
     env["PYTHONPATH"] = str(extra_pythonpath) + (os.pathsep + existing if existing else "")
     return env
+
 
 # run grading, restart if a function hangs
 def run_harness(
@@ -79,8 +86,13 @@ def run_harness(
                 loaded = True
             elif event == "load_error":
                 result.load_error = record["error"]
+            elif event == "output":
+                result.output = record.get("text", "")
+                result.output_truncated = bool(record.get("truncated"))
             elif event == "signature":
                 result.signatures[record["fn"]] = record
+            elif event == "expr":
+                result.exprs[record["i"]] = record
             elif event == "case":
                 result.cases[record["i"]] = record
                 last = record["i"]
@@ -106,7 +118,9 @@ def run_harness(
 
     return result
 
+
 """=============== scoring related======================"""
+
 
 @dataclass
 # score per rubric line
@@ -175,6 +189,7 @@ class Report:
                 out.append(f"        {detail}")
         return "\n".join(out) + "\n"
 
+
 def describe_case(record: dict) -> str:
     status = record["status"]
     if status == "fail":
@@ -187,6 +202,7 @@ def describe_case(record: dict) -> str:
         text += f"  (printed {record['printed'].strip()[:60]!r})"
     return text
 
+
 # string of student's code for manual grading
 def function_source(source: str, name: str) -> str:
     try:
@@ -198,6 +214,7 @@ def function_source(source: str, name: str) -> str:
             return ast.get_source_segment(source, node) or "(source not available)"
     return "(function not found in source)"
 
+
 # file name match
 def filename_ok(pattern: str, file_name: str, student_name: str) -> bool:
     parts = student_name.split()
@@ -206,8 +223,9 @@ def filename_ok(pattern: str, file_name: str, student_name: str) -> bool:
     regex = pattern.format(first=re.escape(parts[0]), last=re.escape(parts[-1]))
     return re.fullmatch(regex, file_name, re.IGNORECASE) is not None
 
+
 # write result of one row
-def score_line(fn, check, result: HarnessResult, records: list[dict],
+def score_line(fn, check, index: int, result: HarnessResult, records: list[dict],
                fn_records: list[dict], source: str) -> LineScore:
     line = LineScore(fn.name, check.label, 0, check.points)
 
@@ -242,6 +260,34 @@ def score_line(fn, check, result: HarnessResult, records: list[dict],
         else:
             line.earned = check.points
 
+    elif check.kind == "diff":
+        found = match(
+            result.output,
+            check.expected,
+            mode=check.mode,
+            ordered=check.ordered,
+            ignore_case=check.ignore_case,
+        )
+        if found.ok:
+            line.earned = check.points
+        else:
+            line.note = describe_missing(found)
+            if result.output_truncated:
+                line.note += "\n(student output was truncated before matching)"
+
+    elif check.kind == "expr":
+        record = result.exprs.get(index)
+        if record is None:
+            line.note = "check did not run (student code did not load)"
+        elif record.get("status") == "pass":
+            line.earned = check.points
+        elif record.get("status") == "error":
+            line.note = f"{check.expr} raised {record.get('got')}"
+        else:
+            line.note = f"{check.expr} -> {record.get('got')}, want {record.get('expected')}"
+        if record and record.get("printed"):
+            line.note += f"  (printed {record['printed'].strip()[:60]!r})"
+
     elif check.kind == "manual":   # graded by hand, nothing shown
         line.earned = None
 
@@ -254,6 +300,7 @@ def score_line(fn, check, result: HarnessResult, records: list[dict],
 
     return line
 
+
 # results -> report
 def score(rubric: Rubric, result: HarnessResult, *, source: str,
           file_name: str, student_name: str) -> Report:
@@ -265,10 +312,11 @@ def score(rubric: Rubric, result: HarnessResult, *, source: str,
         by_check.setdefault(id(check), []).append(record)
 
     lines: list[LineScore] = []
-    for fn in rubric.functions:
+    for fn in rubric.sections:
         fn_records = [r for chk in fn.checks for r in by_check.get(id(chk), [])]
-        for check in fn.checks:
-            lines.append(score_line(fn, check, result, by_check.get(id(check), []),
+        for index, check in [(i, c) for i, f, c in rubric.checks() if f is fn]:
+            lines.append(score_line(fn, check, index, result,
+                                    by_check.get(id(check), []),
                                     fn_records, source))
 
     notes: list[str] = []

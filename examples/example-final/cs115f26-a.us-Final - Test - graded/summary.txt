@@ -1,0 +1,76 @@
+Rubric grading summary
+======================
+Generated  : 2026-12-03 14:30:12
+Submissions: /Users/simo/DigiPen/CS115/CS115-autograder/examples/example-final/cs115f26-a.us-Final - Test
+Rubric     : /Users/simo/DigiPen/CS115/CS115-autograder/FunctionGrader/rubrics/final.py
+Output     : /Users/simo/DigiPen/CS115/CS115-autograder/examples/example-final/cs115f26-a.us-Final - Test - graded
+Students   : 5
+
+FirstName1 MiddleName1 LastName1
+--------------------------------
+  auto score: 30/30
+  penalty:    none
+  issues:     none
+
+FirstName2 MiddleName2 LastName2
+--------------------------------
+  auto score: 23.5/30
+  penalty:    none
+  issues:
+    - world_capitals: prints 'Not found.' for USA (-3) - 'The capital of USA is Not found.'
+    - describe_temperature: 39.5 -> Whew! This day is HOT! (-1) - (39.5,) -> None, want 'Whew! This day is HOT!'  (printed 'This is getting toasty!')
+    - gallery: e2. A104 has price and sold (-1) - gallery["artworks"]["A104"] -> {'title': 'Red Echo', 'artist': 'Dev', 'year': 2024}, want {'price': 520, 'sold': False}
+    - gallery: e3. A104 has tags (-1) - gallery["artworks"]["A104"] -> {'title': 'Red Echo', 'artist': 'Dev', 'year': 2024}, want {'tags': ['abstract', 'red']}
+    - gallery: f2. adds the 'sale' tag to A101 (half of f) (-0.5) - "sale" in gallery["artworks"]["A101"]["tags"] -> False, want True
+
+FirstName3 MiddleName3 LastName3
+--------------------------------
+  auto score: 29/30
+  penalty:    none
+  issues:
+    - gallery: c. prints visitors_today + 1 (-1) - 'The new count of visitors is 129'
+
+FirstName4 MiddleName4 LastName4
+--------------------------------
+  auto score: 22/30
+  penalty:    none
+  issues:
+    - notebook raised while loading: NameError: name 'visitors_today' is not defined
+    - gallery: c. prints visitors_today + 1 (-1) - 'The new count of visitors is 129'
+    - gallery: d. prints the artists with Dev added (-1) - "The list of artists after addition is ['Ana', 'Ben', 'Chloe', 'Dev']"
+    - gallery: e1. A104 has title, artist and year (-1) - gallery["artworks"]["A104"] raised KeyError: 'A104'
+    - gallery: e2. A104 has price and sold (-1) - gallery["artworks"]["A104"] raised KeyError: 'A104'
+    - gallery: e3. A104 has tags (-1) - gallery["artworks"]["A104"] raised KeyError: 'A104'
+    - gallery: f1. marks A101 as sold (half of f) (-0.5) - gallery["artworks"]["A101"]["sold"] -> False, want True
+    - gallery: f2. adds the 'sale' tag to A101 (half of f) (-0.5) - "sale" in gallery["artworks"]["A101"]["tags"] -> False, want True
+    - gallery: g. prints the titles of all unsold artworks (-1) - 'Here are all the unsold artworks:\nQuiet Garden\nRed Echo'
+    - gallery: h. prints the total price of sold artworks (-1) - 'The total amount of sold artworks is 1150.0:'
+
+FirstName5 MiddleName5 LastName5
+--------------------------------
+  auto score: 0/30
+  penalty:    none
+  issues:
+    - notebook raised while loading: NameError: name 'convert_lbs_to_kg_gm' is not defined
+    - convert_lbs_to_kg_gm: converts 5 lbs to 2 kg and 267.96 g (-5) - function not defined
+    - check_divisible_in_list: prints both lists for 10..63 (-2.5) - function not defined
+    - check_divisible_in_list: prints both lists for 5..17 (-2.5) - function not defined
+    - world_capitals: prints the capital of France (-1) - 'The capital of France is Paris'
+    - world_capitals: prints the capital of Norway (-1) - 'The capital of Norway is Oslo'
+    - world_capitals: prints 'Not found.' for USA (-3) - 'The capital of USA is Not found.'
+    - describe_temperature: 8 -> Brrrr... It's freezing (-1) - function not defined
+    - describe_temperature: 50 -> I am out of here! (-1) - function not defined
+    - describe_temperature: 39.5 -> Whew! This day is HOT! (-1) - function not defined
+    - describe_temperature: 23.71 -> This looks like a nice day! (-1) - function not defined
+    - describe_temperature: 17.48 -> This looks like a nice day! (-1) - function not defined
+    - gallery: a. prints the gallery name and Open/Closed (-1) - "The gallery 'Pixel & Paint Gallery' is Open"
+    - gallery: b. prints the title of artwork A102 (-1) - "The artwork 'A102' has title 'City Pulse'"
+    - gallery: c. prints visitors_today + 1 (-1) - 'The new count of visitors is 129'
+    - gallery: d. prints the artists with Dev added (-1) - "The list of artists after addition is ['Ana', 'Ben', 'Chloe', 'Dev']"
+    - gallery: e1. A104 has title, artist and year (-1) - gallery["artworks"]["A104"] raised NameError: name 'gallery' is not defined
+    - gallery: e2. A104 has price and sold (-1) - gallery["artworks"]["A104"] raised NameError: name 'gallery' is not defined
+    - gallery: e3. A104 has tags (-1) - gallery["artworks"]["A104"] raised NameError: name 'gallery' is not defined
+    - gallery: f1. marks A101 as sold (half of f) (-0.5) - gallery["artworks"]["A101"]["sold"] raised NameError: name 'gallery' is not defined
+    - gallery: f2. adds the 'sale' tag to A101 (half of f) (-0.5) - "sale" in gallery["artworks"]["A101"]["tags"] raised NameError: name 'gallery' is not defined
+    - gallery: g. prints the titles of all unsold artworks (-1) - 'Here are all the unsold artworks:\nQuiet Garden\nRed Echo'
+    - gallery: h. prints the total price of sold artworks (-1) - 'The total amount of sold artworks is 1150.0:'
