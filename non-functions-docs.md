@@ -26,3 +26,11 @@ SECTIONS = [
     ]),
 ]
 ```
+
+# Cell-by-cell grading
+Notebooks are executed one code cell at a time. If a cell raises, the error is
+recorded and the remaining cells still run, so later independent questions are
+graded normally. `score.txt` lists every failing cell at the top (cell number,
+first line of its code, and the exception). A cell that hangs still ends the
+run because Python cannot interrupt it safely, but output from the cells that
+already completed is kept and the report names the cell that timed out.

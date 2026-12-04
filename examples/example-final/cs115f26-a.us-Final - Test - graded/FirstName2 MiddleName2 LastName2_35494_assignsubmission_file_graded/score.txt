@@ -12,10 +12,10 @@ check_divisible_in_list
 world_capitals
   [+] 1/1  prints the capital of France
   [+] 1/1  prints the capital of Norway
-  [-] 0/3  prints 'Not found.' for USA
+  [-] 0/3  prints 'Not found' for USA
         missing expected output:
-          'The capital of USA is Not found.'
-        closest actual for 'The capital of USA is Not found.': 'The capital of USA is Not found'
+          'The capital of USA is Not found'
+        closest actual for 'The capital of USA is Not found': 'The capital of USA is Not Found'
 
 describe_temperature
   [+] 1/1  8 -> Brrrr... It's freezing

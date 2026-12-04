@@ -2,7 +2,7 @@
 
 from rubric import Format, Function, Question
 
-FILENAME_PATTERN = r"CS115-Final-{first}_{last}\.ipynb"
+FILENAME_PATTERN = r"{first}.{last}-CS\ 115\ Final\ Exam\.ipynb"
 FILENAME_PENALTY = 0.0
 
 SECTIONS = [
@@ -70,10 +70,10 @@ SECTIONS = [
                 expected="The capital of Norway is Oslo",
             ),
             Format(
-                "prints 'Not found.' for USA",
+                "prints 'Not found' for USA",
                 3,
                 kind="diff",
-                expected="The capital of USA is Not found.",
+                expected="The capital of USA is Not found",
             ),
         ],
     ),
@@ -190,7 +190,7 @@ SECTIONS = [
                 "h. prints the total price of sold artworks",
                 1,
                 kind="diff",
-                expected="The total amount of sold artworks is 1150.0:",
+                expected="The total amount of sold artworks is: 1150",
             ),
         ],
     ),
