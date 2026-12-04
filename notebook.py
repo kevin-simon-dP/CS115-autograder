@@ -37,7 +37,11 @@ _DISPLAY_WRAPPER = "(lambda __v: None if __v is None else print(repr(__v)))"
 
 
 class NotebookError(Exception):
-    """Raised when a notebook cannot be turned into a runnable script."""
+    """Raised when a notebook cannot be read or prepared as a whole.
+
+    Syntax errors in an individual cell are not fatal: the cell is kept as-is
+    so the grader can report it and continue with the other cells.
+    """
 
     def __init__(self, message: str, cell: int | None = None) -> None:
         super().__init__(message)
@@ -54,6 +58,7 @@ class NotebookScript:
     skipped: list[str] = field(default_factory=list)
     line_to_cell: dict[int, int] = field(default_factory=dict)
     language: str = "python"
+    errors: list[str] = field(default_factory=list)
 
     def failing_cells(self, stderr: str) -> list[int]:
         """Map line numbers in a traceback back to notebook cell numbers."""
@@ -75,6 +80,9 @@ class NotebookScript:
             lines.extend(f"  {item}" for item in self.skipped)
         else:
             lines.append("  (none)")
+        if self.errors:
+            lines.append("cell syntax errors (kept for the grader to report):")
+            lines.extend(f"  {item}" for item in self.errors)
         return "\n".join(lines) + "\n"
 
 
@@ -215,6 +223,7 @@ def build_notebook_script(path: Path) -> NotebookScript:
     seen_futures: set[str] = set()
     prepared: list[tuple[int, str]] = []
     skipped: list[str] = []
+    errors: list[str] = []
     code_cells = 0
 
     for number, cell in enumerate(cells, start=1):
@@ -231,7 +240,15 @@ def build_notebook_script(path: Path) -> NotebookScript:
             skipped.append(f"cell {number}: {line} (line dropped)")
         if not cleaned.strip():
             continue
-        prepared.append((number, _prepare_cell(cleaned, number, futures, seen_futures)))
+        try:
+            prepared_code = _prepare_cell(cleaned, number, futures, seen_futures)
+        except NotebookError as exc:
+            # Keep the cell as written; the harness compiles cells one at a
+            # time and will report this cell's syntax error without stopping
+            # the later cells.
+            errors.append(str(exc))
+            prepared_code = cleaned
+        prepared.append((number, prepared_code))
 
     lines: list[str] = [f"# Extracted from notebook: {path.name}"]
     if futures:
@@ -257,4 +274,5 @@ def build_notebook_script(path: Path) -> NotebookScript:
         skipped=skipped,
         line_to_cell=line_to_cell,
         language=language,
+        errors=errors,
     )

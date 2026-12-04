@@ -1,6 +1,6 @@
 Rubric grading summary
 ======================
-Generated  : 2026-12-03 21:40:33
+Generated  : 2026-12-03 23:57:55
 Submissions: /Users/simo/DigiPen/CS115/CS115-autograder/examples/example-final/cs115f26-a.us-Final - Test
 Rubric     : /Users/simo/DigiPen/CS115/CS115-autograder/FunctionGrader/rubrics/final.py
 Output     : /Users/simo/DigiPen/CS115/CS115-autograder/examples/example-final/cs115f26-a.us-Final - Test - graded
@@ -10,67 +10,118 @@ FirstName1 MiddleName1 LastName1
 --------------------------------
   auto score: 30/30
   penalty:    none
+
   issues:     none
 
 FirstName2 MiddleName2 LastName2
 --------------------------------
   auto score: 23.5/30
   penalty:    none
+
   issues:
-    - world_capitals: prints 'Not found' for USA (-3) - 'The capital of USA is Not found'
-    - describe_temperature: 39.5 -> Whew! This day is HOT! (-1) - (39.5,) -> None, want 'Whew! This day is HOT!'  (printed 'This is getting toasty!')
+    - world_capitals: prints 'Not found' for USA (-3)
+      missing expected output: 'The capital of USA is Not found'
+      closest actual:          'The capital of USA is Not Found'
+
+    - describe_temperature: 39.5 -> Whew! This day is HOT! (-1)
+      test case: (39.5,)
+      expected:  'Whew! This day is HOT!'
+      actual:    'This is getting toasty!'
+
     - gallery: e2. A104 has price and sold (-1) - gallery["artworks"]["A104"] -> {'title': 'Red Echo', 'artist': 'Dev', 'year': 2024}, want {'price': 520, 'sold': False}
+
     - gallery: e3. A104 has tags (-1) - gallery["artworks"]["A104"] -> {'title': 'Red Echo', 'artist': 'Dev', 'year': 2024}, want {'tags': ['abstract', 'red']}
+
     - gallery: f2. adds the 'sale' tag to A101 (half of f) (-0.5) - "sale" in gallery["artworks"]["A101"]["tags"] -> False, want True
 
 FirstName3 MiddleName3 LastName3
 --------------------------------
   auto score: 29/30
   penalty:    none
+
   issues:
-    - gallery: c. prints visitors_today + 1 (-1) - 'The new count of visitors is 129'
+    - gallery: c. prints visitors_today + 1 (-1)
+      missing expected output: 'The new count of visitors is 129'
+      closest actual:          'The new count of visitors is 130'
 
 FirstName4 MiddleName4 LastName4
 --------------------------------
   auto score: 22/30
   penalty:    none
+
   issues:
     - 4 notebook cell(s) raised errors (remaining cells were still graded): 18, 20, 26, 28
-    - gallery: c. prints visitors_today + 1 (-1) - 'The new count of visitors is 129'
-    - gallery: d. prints the artists with Dev added (-1) - "The list of artists after addition is ['Ana', 'Ben', 'Chloe', 'Dev']"
+
+    - gallery: c. prints visitors_today + 1 (-1) - missing expected output: 'The new count of visitors is 129'
+
+    - gallery: d. prints the artists with Dev added (-1) - missing expected output: "The list of artists after addition is ['Ana', 'Ben', 'Chloe', 'Dev']"
+
     - gallery: e1. A104 has title, artist and year (-1) - gallery["artworks"]["A104"] raised KeyError: 'A104'
+
     - gallery: e2. A104 has price and sold (-1) - gallery["artworks"]["A104"] raised KeyError: 'A104'
+
     - gallery: e3. A104 has tags (-1) - gallery["artworks"]["A104"] raised KeyError: 'A104'
+
     - gallery: f1. marks A101 as sold (half of f) (-0.5) - gallery["artworks"]["A101"]["sold"] -> False, want True
+
     - gallery: f2. adds the 'sale' tag to A101 (half of f) (-0.5) - "sale" in gallery["artworks"]["A101"]["tags"] -> False, want True
-    - gallery: g. prints the titles of all unsold artworks (-1) - 'Here are all the unsold artworks:\nQuiet Garden\nRed Echo'
-    - gallery: h. prints the total price of sold artworks (-1) - 'The total amount of sold artworks is: 1150'
+
+    - gallery: g. prints the titles of all unsold artworks (-1)
+      missing expected output: 'Here are all the unsold artworks:\nQuiet Garden\nRed Echo'
+      closest actual:          'Here are all the unsold artworks:'
+
+    - gallery: h. prints the total price of sold artworks (-1) - missing expected output: 'The total amount of sold artworks is: 1150'
 
 FirstName5 MiddleName5 LastName5
 --------------------------------
   auto score: 0/30
   penalty:    none
+
   issues:
     - 9 notebook cell(s) raised errors (remaining cells were still graded): 3, 5, 9, 14, 16, 18, 20, 26, 28
+
     - convert_lbs_to_kg_gm: converts 5 lbs to 2 kg and 267.96 g (-5) - function not defined
+
     - check_divisible_in_list: prints both lists for 10..63 (-2.5) - function not defined
+
     - check_divisible_in_list: prints both lists for 5..17 (-2.5) - function not defined
-    - world_capitals: prints the capital of France (-1) - 'The capital of France is Paris'
-    - world_capitals: prints the capital of Norway (-1) - 'The capital of Norway is Oslo'
-    - world_capitals: prints 'Not found' for USA (-3) - 'The capital of USA is Not found'
+
+    - world_capitals: prints the capital of France (-1) - missing expected output: 'The capital of France is Paris'
+
+    - world_capitals: prints the capital of Norway (-1) - missing expected output: 'The capital of Norway is Oslo'
+
+    - world_capitals: prints 'Not found' for USA (-3) - missing expected output: 'The capital of USA is Not found'
+
     - describe_temperature: 8 -> Brrrr... It's freezing (-1) - function not defined
+
     - describe_temperature: 50 -> I am out of here! (-1) - function not defined
+
     - describe_temperature: 39.5 -> Whew! This day is HOT! (-1) - function not defined
+
     - describe_temperature: 23.71 -> This looks like a nice day! (-1) - function not defined
+
     - describe_temperature: 17.48 -> This looks like a nice day! (-1) - function not defined
-    - gallery: a. prints the gallery name and Open/Closed (-1) - "The gallery 'Pixel & Paint Gallery' is Open"
-    - gallery: b. prints the title of artwork A102 (-1) - "The artwork 'A102' has title 'City Pulse'"
-    - gallery: c. prints visitors_today + 1 (-1) - 'The new count of visitors is 129'
-    - gallery: d. prints the artists with Dev added (-1) - "The list of artists after addition is ['Ana', 'Ben', 'Chloe', 'Dev']"
+
+    - gallery: a. prints the gallery name and Open/Closed (-1) - missing expected output: "The gallery 'Pixel & Paint Gallery' is Open"
+
+    - gallery: b. prints the title of artwork A102 (-1) - missing expected output: "The artwork 'A102' has title 'City Pulse'"
+
+    - gallery: c. prints visitors_today + 1 (-1) - missing expected output: 'The new count of visitors is 129'
+
+    - gallery: d. prints the artists with Dev added (-1) - missing expected output: "The list of artists after addition is ['Ana', 'Ben', 'Chloe', 'Dev']"
+
     - gallery: e1. A104 has title, artist and year (-1) - gallery["artworks"]["A104"] raised KeyError: 'A104'
+
     - gallery: e2. A104 has price and sold (-1) - gallery["artworks"]["A104"] raised KeyError: 'A104'
+
     - gallery: e3. A104 has tags (-1) - gallery["artworks"]["A104"] raised KeyError: 'A104'
+
     - gallery: f1. marks A101 as sold (half of f) (-0.5) - gallery["artworks"]["A101"]["sold"] -> False, want True
+
     - gallery: f2. adds the 'sale' tag to A101 (half of f) (-0.5) - "sale" in gallery["artworks"]["A101"]["tags"] -> False, want True
-    - gallery: g. prints the titles of all unsold artworks (-1) - 'Here are all the unsold artworks:\nQuiet Garden\nRed Echo'
-    - gallery: h. prints the total price of sold artworks (-1) - 'The total amount of sold artworks is: 1150'
+
+    - gallery: g. prints the titles of all unsold artworks (-1)
+      missing expected output: 'Here are all the unsold artworks:\nQuiet Garden\nRed Echo'
+      closest actual:          'Here are all the unsold artworks:'
+
+    - gallery: h. prints the total price of sold artworks (-1) - missing expected output: 'The total amount of sold artworks is: 1150'

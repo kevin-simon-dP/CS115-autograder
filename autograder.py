@@ -38,11 +38,17 @@ from pathlib import Path
 from discovery import display_name, find_notebooks, find_py_files
 from notebook import NotebookError, NotebookScript, build_notebook_script
 from runner import decode, make_diff, run_submission, write_error_log
-from summary import build_score_summary, build_summary
+from summary import (
+    build_score_summary,
+    build_score_summary_markdown,
+    build_summary,
+    build_summary_markdown,
+    markdeep_document,
+)
 
 # The rubric grader lives in its own folder; make its modules importable.
 sys.path.append(str(Path(__file__).resolve().parent / "FunctionGrader"))
-from grader import Report, run_harness, score  # noqa: E402
+from grader import HarnessResult, Report, run_harness, score  # noqa: E402
 from rubric import Rubric, load_spec  # noqa: E402
 
 
@@ -73,6 +79,16 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
         type=Path,
         default=None,
         help="Rubric file: grade by calling functions instead of diffing output",
+    )
+    parser.add_argument(
+        "--markdeep",
+        action="store_true",
+        help="Also write summary.md.html, a Markdeep-rendered summary",
+    )
+    parser.add_argument(
+        "--case-insensitive",
+        action="store_true",
+        help="Lowercase expected and actual values before comparing",
     )
     parser.add_argument(
         "--timeout",
@@ -146,6 +162,24 @@ def grade_student(
             (graded_dir / "error.txt").write_text(
                 f"notebook: {notebook_path}\n{exc}\n", encoding="utf-8"
             )
+            if rubric is not None:
+                # Still produce a score.txt: every rubric line is 0, and the
+                # note explains why nothing could be run.
+                result = HarnessResult(
+                    load_error=f"notebook could not be prepared: {exc}"
+                )
+                report = score(
+                    rubric,
+                    result,
+                    source="",
+                    file_name=notebook_path.name,
+                    student_name=name,
+                    case_insensitive=args.case_insensitive,
+                )
+                (graded_dir / "score.txt").write_text(
+                    report.text(), encoding="utf-8"
+                )
+                return GradedSubmission(name, report.review_reasons(), report=report)
             return GradedSubmission(name, [f"notebook error: {exc}"], skipped=True)
         script_path = graded_dir / "extracted.py"
         script_path.write_text(notebook_script.code, encoding="utf-8")
@@ -191,10 +225,18 @@ def grade_student(
         extra_pythonpath=extra_pythonpath,
     )
 
+    if args.case_insensitive:
+        output_matches = decode(stdout).lower() == decode(expected).lower()
+    else:
+        output_matches = stdout == expected
+
     (graded_dir / "actual.txt").write_bytes(stdout)
-    (graded_dir / "diff.txt").write_text(
-        make_diff(expected, stdout), encoding="utf-8"
+    diff_text = (
+        "No differences (case-insensitive).\n"
+        if args.case_insensitive and output_matches
+        else make_diff(expected, stdout)
     )
+    (graded_dir / "diff.txt").write_text(diff_text, encoding="utf-8")
 
     problems: list[str] = []
     if timed_out:
@@ -205,7 +247,7 @@ def grade_student(
         problems.append("wrote to stderr")
 
     reasons = list(problems)
-    if stdout != expected:
+    if not output_matches:
         reasons.append("output differs from expected")
 
     if problems:
@@ -250,6 +292,7 @@ def grade_with_rubric(
         args.timeout,
         cwd=cwd,
         extra_pythonpath=extra_pythonpath,
+        case_insensitive=args.case_insensitive,
     )
     report = score(
         rubric,
@@ -257,6 +300,7 @@ def grade_with_rubric(
         source=script_path.read_text(encoding="utf-8", errors="replace"),
         file_name=submitted.name,
         student_name=name,
+        case_insensitive=args.case_insensitive,
     )
     (graded_dir / "score.txt").write_text(report.text(), encoding="utf-8")
     if result.harness_error:
@@ -314,7 +358,8 @@ def main(argv: list[str] | None = None) -> int:
                 print(f"[SKIP] {result.name}: {result.reasons[0]}")
             else:
                 r = result.report
-                print(f"[SCORED] {result.name}: auto {r.auto_earned():g}/{r.auto_points():g}"
+                tag = "SCORED|ERR" if r.errored else "SCORED"
+                print(f"[{tag}] {result.name}: auto {r.auto_earned():g}/{r.auto_points():g}"
                       + (f", penalty -{r.penalty:g}" if r.penalty else ""))
             continue
         if result.reasons:
@@ -333,10 +378,21 @@ def main(argv: list[str] | None = None) -> int:
             build_score_summary(submissions, args.rubric, out_dir, scored),
             encoding="utf-8",
         )
+        if args.markdeep:
+            markdeep_path = out_dir / "summary.md.html"
+            markdown = build_score_summary_markdown(
+                submissions, args.rubric, out_dir, scored
+            )
+            markdeep_path.write_text(
+                markdeep_document("Rubric grading summary", markdown),
+                encoding="utf-8",
+            )
         print()
         print(f"Scored: {sum(1 for s in scored if s.report)}  |  "
               f"Skipped: {sum(1 for s in scored if not s.report)}")
         print(f"Summary written to {summary_path}")
+        if args.markdeep:
+            print(f"Markdeep summary written to {markdeep_path}")
         return 0
 
     summary_path.write_text(
@@ -350,10 +406,26 @@ def main(argv: list[str] | None = None) -> int:
         ),
         encoding="utf-8",
     )
+    if args.markdeep:
+        markdeep_path = out_dir / "summary.md.html"
+        markdown = build_summary_markdown(
+            submissions=submissions,
+            expected=expected_path,
+            out_dir=out_dir,
+            matched=matched,
+            review=review,
+            processed=processed,
+        )
+        markdeep_path.write_text(
+            markdeep_document("Autograder summary", markdown),
+            encoding="utf-8",
+        )
 
     print()
     print(f"Matched: {len(matched)}  |  Needs review: {len(review)}")
     print(f"Summary written to {summary_path}")
+    if args.markdeep:
+        print(f"Markdeep summary written to {markdeep_path}")
     return 0
 
 

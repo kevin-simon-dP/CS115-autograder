@@ -13,15 +13,16 @@ world_capitals
   [+] 1/1  prints the capital of France
   [+] 1/1  prints the capital of Norway
   [-] 0/3  prints 'Not found' for USA
-        missing expected output:
-          'The capital of USA is Not found'
-        closest actual for 'The capital of USA is Not found': 'The capital of USA is Not Found'
+        missing expected output: 'The capital of USA is Not found'
+        closest actual:          'The capital of USA is Not Found'
 
 describe_temperature
   [+] 1/1  8 -> Brrrr... It's freezing
   [+] 1/1  50 -> I am out of here!
   [-] 0/1  39.5 -> Whew! This day is HOT!
-        (39.5,) -> None, want 'Whew! This day is HOT!'  (printed 'This is getting toasty!')
+        test case: (39.5,)
+        expected:  'Whew! This day is HOT!'
+        actual:    'This is getting toasty!'
   [+] 1/1  23.71 -> This looks like a nice day!
   [+] 1/1  17.48 -> This looks like a nice day!
 

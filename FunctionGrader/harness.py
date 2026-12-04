@@ -126,6 +126,21 @@ def isSubset(got, expected) -> bool:
 
 
 # return value check
+def lowerValue(value):
+    """Lowercase strings inside a value, recursively."""
+    if isinstance(value, str):
+        return value.lower()
+    if isinstance(value, list):
+        return [lowerValue(item) for item in value]
+    if isinstance(value, tuple):
+        return tuple(lowerValue(item) for item in value)
+    if isinstance(value, dict):
+        return {lowerValue(key): lowerValue(item) for key, item in value.items()}
+    if isinstance(value, (set, frozenset)):
+        return type(value)(lowerValue(item) for item in value)
+    return value
+
+
 def matchesOutput(
     got,
     expected,
@@ -134,7 +149,11 @@ def matchesOutput(
     printed: str = "",
     tolerance: float | None = None,
     mode: str = "contains",
+    ignore_case: bool = False,
 ) -> bool:
+    if ignore_case:
+        got = lowerValue(got)
+        expected = lowerValue(expected)
     if compare == "eq":
         return got == expected
     if compare == "typeEq":
@@ -151,11 +170,11 @@ def matchesOutput(
         except TypeError:
             return False
     if compare == "printed":
-        return match(printed, expected, mode=mode).ok
+        return match(printed, expected, mode=mode, ignore_case=ignore_case).ok
     raise ValueError(f"unknown compare mode in rubric: {compare!r}")
 
 
-def run_expr_checks(rubric, ns: dict) -> None:
+def run_expr_checks(rubric, ns: dict, case_insensitive: bool = False) -> None:
     """Evaluate ``kind="expr"`` lines in the student's namespace."""
     for index, fn, check in rubric.checks():
         if check.kind != "expr":
@@ -183,10 +202,11 @@ def run_expr_checks(rubric, ns: dict) -> None:
                     check.compare,
                     tolerance=check.tolerance,
                     mode=check.mode,
+                    ignore_case=case_insensitive or check.ignore_case,
                 )
                 else "fail"
             )
-            record["got"] = trunc(got)
+            record["got"] = trunc(got, 500)
         record["printed"] = printed.getvalue()[:500]
         emit(record)
 
@@ -197,6 +217,7 @@ def main() -> None:
     start = int(sys.argv[3])
 
     builtins.input = lambda *args, **kwargs: ""
+    case_insensitive = "--case-insensitive" in sys.argv[4:]
 
     # 1. run the student's script one cell at a time, keeping the stdout each
     # cell produced for diff checks.  A failing cell is recorded and the run
@@ -269,14 +290,14 @@ def main() -> None:
         # rubric expressions are expected to be read-only, and re-evaluating
         # them on a restart could mutate the student's state before the
         # remaining function cases are called.
-        run_expr_checks(rubric, ns)
+        run_expr_checks(rubric, ns, case_insensitive)
 
     # 4. run all test cases
     for index, fn, check, args, expected in rubric.cases():
         if index < start:
             continue
         record = {"event": "case", "i": index, "fn": fn.name,
-                  "args": trunc(args), "expected": trunc(expected)}
+                  "args": trunc(args), "expected": trunc(expected, 500)}
         obj = ns.get(fn.name)
         if not callable(obj):
             record["status"] = "missing"
@@ -303,10 +324,11 @@ def main() -> None:
                     printed=printed.getvalue(),
                     tolerance=check.tolerance,
                     mode=check.mode,
+                    ignore_case=case_insensitive or check.ignore_case,
                 )
                 else "fail"
             )
-            record["got"] = trunc(got)
+            record["got"] = trunc(got, 500)
         record["printed"] = printed.getvalue()[:500]
         emit(record)
 

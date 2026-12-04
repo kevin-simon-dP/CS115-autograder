@@ -30,11 +30,9 @@ gallery
   [+] 1/1  a. prints the gallery name and Open/Closed
   [+] 1/1  b. prints the title of artwork A102
   [-] 0/1  c. prints visitors_today + 1
-        missing expected output:
-          'The new count of visitors is 129'
+        missing expected output: 'The new count of visitors is 129'
   [-] 0/1  d. prints the artists with Dev added
-        missing expected output:
-          "The list of artists after addition is ['Ana', 'Ben', 'Chloe', 'Dev']"
+        missing expected output: "The list of artists after addition is ['Ana', 'Ben', 'Chloe', 'Dev']"
   [-] 0/1  e1. A104 has title, artist and year
         gallery["artworks"]["A104"] raised KeyError: 'A104'
   [-] 0/1  e2. A104 has price and sold
@@ -46,9 +44,7 @@ gallery
   [-] 0/0.5  f2. adds the 'sale' tag to A101 (half of f)
         "sale" in gallery["artworks"]["A101"]["tags"] -> False, want True
   [-] 0/1  g. prints the titles of all unsold artworks
-        missing expected output:
-          'Here are all the unsold artworks:\nQuiet Garden\nRed Echo'
-        closest actual for 'Here are all the unsold artworks:\nQuiet Garden\nRed Echo': 'Here are all the unsold artworks:'
+        missing expected output: 'Here are all the unsold artworks:\nQuiet Garden\nRed Echo'
+        closest actual:          'Here are all the unsold artworks:'
   [-] 0/1  h. prints the total price of sold artworks
-        missing expected output:
-          'The total amount of sold artworks is: 1150'
+        missing expected output: 'The total amount of sold artworks is: 1150'

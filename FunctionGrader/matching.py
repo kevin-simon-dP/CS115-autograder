@@ -47,7 +47,7 @@ def normalize_text(
         if not line:
             continue
         if ignore_case:
-            line = line.casefold()
+            line = line.lower()
         lines.append(line)
     return "\n".join(lines)
 
@@ -173,15 +173,24 @@ def match(
 
 
 def describe_missing(result: Match, max_items: int = 3) -> str:
-    """Human-readable explanation for a failed match, for score.txt."""
+    """Human-readable explanation for a failed match.
+
+    Each missing expectation starts on its own line, immediately followed by
+    the closest line the student actually produced, so the pair reads as one
+    test case and the expected text is not repeated in the "closest" label.
+    """
     if result.detail:
         return result.detail
+    closest = dict(result.closest)
+    expected_label = "missing expected output:"
+    actual_label = "closest actual:"
+    actual_pad = " " * (len(expected_label) - len(actual_label))
     lines: list[str] = []
-    if result.missing:
-        lines.append("missing expected output:")
-        lines.extend(f"  {item!r}" for item in result.missing[:max_items])
-        if len(result.missing) > max_items:
-            lines.append(f"  ... and {len(result.missing) - max_items} more")
-    for expected, actual in result.closest[:max_items]:
-        lines.append(f"closest actual for {expected!r}: {actual!r}")
+    for item in result.missing[:max_items]:
+        lines.append(f"{expected_label} {item!r}")
+        actual = closest.get(item)
+        if actual is not None:
+            lines.append(f"{actual_label}{actual_pad} {actual!r}")
+    if len(result.missing) > max_items:
+        lines.append(f"... and {len(result.missing) - max_items} more")
     return "\n".join(lines) or "output does not match expectation"

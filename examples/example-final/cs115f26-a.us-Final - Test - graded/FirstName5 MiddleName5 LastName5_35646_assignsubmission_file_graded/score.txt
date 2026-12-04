@@ -24,14 +24,11 @@ check_divisible_in_list
 
 world_capitals
   [-] 0/1  prints the capital of France
-        missing expected output:
-          'The capital of France is Paris'
+        missing expected output: 'The capital of France is Paris'
   [-] 0/1  prints the capital of Norway
-        missing expected output:
-          'The capital of Norway is Oslo'
+        missing expected output: 'The capital of Norway is Oslo'
   [-] 0/3  prints 'Not found' for USA
-        missing expected output:
-          'The capital of USA is Not found'
+        missing expected output: 'The capital of USA is Not found'
 
 describe_temperature
   [-] 0/1  8 -> Brrrr... It's freezing
@@ -47,17 +44,13 @@ describe_temperature
 
 gallery
   [-] 0/1  a. prints the gallery name and Open/Closed
-        missing expected output:
-          "The gallery 'Pixel & Paint Gallery' is Open"
+        missing expected output: "The gallery 'Pixel & Paint Gallery' is Open"
   [-] 0/1  b. prints the title of artwork A102
-        missing expected output:
-          "The artwork 'A102' has title 'City Pulse'"
+        missing expected output: "The artwork 'A102' has title 'City Pulse'"
   [-] 0/1  c. prints visitors_today + 1
-        missing expected output:
-          'The new count of visitors is 129'
+        missing expected output: 'The new count of visitors is 129'
   [-] 0/1  d. prints the artists with Dev added
-        missing expected output:
-          "The list of artists after addition is ['Ana', 'Ben', 'Chloe', 'Dev']"
+        missing expected output: "The list of artists after addition is ['Ana', 'Ben', 'Chloe', 'Dev']"
   [-] 0/1  e1. A104 has title, artist and year
         gallery["artworks"]["A104"] raised KeyError: 'A104'
   [-] 0/1  e2. A104 has price and sold
@@ -69,9 +62,7 @@ gallery
   [-] 0/0.5  f2. adds the 'sale' tag to A101 (half of f)
         "sale" in gallery["artworks"]["A101"]["tags"] -> False, want True
   [-] 0/1  g. prints the titles of all unsold artworks
-        missing expected output:
-          'Here are all the unsold artworks:\nQuiet Garden\nRed Echo'
-        closest actual for 'Here are all the unsold artworks:\nQuiet Garden\nRed Echo': 'Here are all the unsold artworks:'
+        missing expected output: 'Here are all the unsold artworks:\nQuiet Garden\nRed Echo'
+        closest actual:          'Here are all the unsold artworks:'
   [-] 0/1  h. prints the total price of sold artworks
-        missing expected output:
-          'The total amount of sold artworks is: 1150'
+        missing expected output: 'The total amount of sold artworks is: 1150'
