@@ -10,6 +10,7 @@ import copy
 import inspect
 import io
 import json
+import re
 import sys
 from pathlib import Path
 
@@ -22,6 +23,10 @@ _OUT = sys.stdout
 # only a guard against a runaway print loop.
 MAX_OUTPUT = 200_000
 
+# notebook.py marks each code cell with "# %% [cell N]" in the extracted script.
+_CELL_MARKER = re.compile(r"^# %% \[cell (\d+)\]\s*$")
+_FUTURE_IMPORT = re.compile(r"^from __future__ import .+$")
+
 
 def emit(record: dict) -> None:
     _OUT.write(json.dumps(record) + "\n")
@@ -30,6 +35,60 @@ def emit(record: dict) -> None:
 
 def trunc(value, limit: int = 200) -> str:
     text = repr(value)
+    return text if len(text) <= limit else text[:limit] + "..."
+
+
+def split_cells(source: str) -> tuple[str, list[tuple[int | None, str]]]:
+    """Split an extracted notebook script into (preamble, [(cell, code)]).
+
+    ``notebook.py`` writes ``# %% [cell N]`` markers before each code cell.
+    Plain ``.py`` submissions have no markers and come back as one unit whose
+    cell number is ``None``.
+    """
+    preamble: list[str] = []
+    cells: list[tuple[int, list[str]]] = []
+    current: tuple[int, list[str]] | None = None
+    for line in source.splitlines(keepends=True):
+        marker = _CELL_MARKER.match(line.rstrip("\r\n"))
+        if marker:
+            if current is not None:
+                cells.append(current)
+            current = (int(marker.group(1)), [])
+        elif current is None:
+            preamble.append(line)
+        else:
+            current[1].append(line)
+    if current is not None:
+        cells.append(current)
+    if not cells:
+        return "", [(None, source)]
+    return "".join(preamble), [(number, "".join(body)) for number, body in cells]
+
+
+def future_imports(preamble: str) -> list[str]:
+    """The ``from __future__`` lines notebook.py hoisted out of the cells."""
+    return [line for line in preamble.splitlines() if _FUTURE_IMPORT.match(line)]
+
+
+# notebook.py wraps a cell's final expression in this lambda so its repr is
+# printed like Jupyter's displayhook.  Strip it when reporting a cell's code.
+_DISPLAY_PREFIX = "(lambda __v: None if __v is None else print(repr(__v)))("
+
+
+def cell_snippet(code: str, limit: int = 80) -> str:
+    """First meaningful line of a cell, for error reports."""
+    for line in code.splitlines():
+        stripped = line.strip()
+        if not stripped or stripped.startswith("#"):
+            continue
+        if stripped.startswith(_DISPLAY_PREFIX) and stripped.endswith(")"):
+            stripped = stripped[len(_DISPLAY_PREFIX):-1].strip()
+        return stripped[:limit]
+    return ""
+
+
+def short_error(exc: BaseException, limit: int = 300) -> str:
+    text = f"{type(exc).__name__}: {exc}"
     return text if len(text) <= limit else text[:limit] + "..."
 
 
@@ -67,6 +126,21 @@ def isSubset(got, expected) -> bool:
 
 
 # return value check
+def lowerValue(value):
+    """Lowercase strings inside a value, recursively."""
+    if isinstance(value, str):
+        return value.lower()
+    if isinstance(value, list):
+        return [lowerValue(item) for item in value]
+    if isinstance(value, tuple):
+        return tuple(lowerValue(item) for item in value)
+    if isinstance(value, dict):
+        return {lowerValue(key): lowerValue(item) for key, item in value.items()}
+    if isinstance(value, (set, frozenset)):
+        return type(value)(lowerValue(item) for item in value)
+    return value
+
+
 def matchesOutput(
     got,
     expected,
@@ -75,7 +149,11 @@ def matchesOutput(
     printed: str = "",
     tolerance: float | None = None,
     mode: str = "contains",
+    ignore_case: bool = False,
 ) -> bool:
+    if ignore_case:
+        got = lowerValue(got)
+        expected = lowerValue(expected)
     if compare == "eq":
         return got == expected
     if compare == "typeEq":
@@ -92,11 +170,11 @@ def matchesOutput(
         except TypeError:
             return False
     if compare == "printed":
-        return match(printed, expected, mode=mode).ok
+        return match(printed, expected, mode=mode, ignore_case=ignore_case).ok
     raise ValueError(f"unknown compare mode in rubric: {compare!r}")
 
 
-def run_expr_checks(rubric, ns: dict) -> None:
+def run_expr_checks(rubric, ns: dict, case_insensitive: bool = False) -> None:
     """Evaluate ``kind="expr"`` lines in the student's namespace."""
     for index, fn, check in rubric.checks():
         if check.kind != "expr":
@@ -124,10 +202,11 @@ def run_expr_checks(rubric, ns: dict) -> None:
                     check.compare,
                     tolerance=check.tolerance,
                     mode=check.mode,
+                    ignore_case=case_insensitive or check.ignore_case,
                 )
                 else "fail"
             )
-            record["got"] = trunc(got)
+            record["got"] = trunc(got, 500)
         record["printed"] = printed.getvalue()[:500]
         emit(record)
 
@@ -138,18 +217,50 @@ def main() -> None:
     start = int(sys.argv[3])
 
     builtins.input = lambda *args, **kwargs: ""
+    case_insensitive = "--case-insensitive" in sys.argv[4:]
 
-    # 1. run student's script, keeping the stdout it produced for diff checks
+    # 1. run the student's script one cell at a time, keeping the stdout each
+    # cell produced for diff checks.  A failing cell is recorded and the run
+    # continues, so later independent questions can still be graded.  A cell
+    # that hangs still stops the run (Python cannot interrupt it safely), but
+    # output from the cells that already completed is kept.
     ns: dict = {"__name__": "__student__", "__file__": str(script)}
-    captured = io.StringIO()
-    try:
-        source = script.read_text(encoding="utf-8")
-        with contextlib.redirect_stdout(captured):
-            exec(compile(source, str(script), "exec"), ns)
-    except BaseException as exc:
-        emit({"event": "load_error", "error": f"{type(exc).__name__}: {exc}"})
+    source = script.read_text(encoding="utf-8")
+    preamble, cells = split_cells(source)
+    futures = future_imports(preamble)
 
-    text = captured.getvalue()
+    if preamble.strip():
+        try:
+            exec(compile(preamble, str(script), "exec"), ns)
+        except BaseException as exc:
+            emit({"event": "load_error", "error": short_error(exc)})
+
+    pieces: list[str] = []
+    for number, code in cells:
+        emit({"event": "cell_start", "cell": number})
+        captured = io.StringIO()
+        error = None
+        filename = str(script) if number is None else f"{script}:cell {number}"
+        cell_source = "\n".join([*futures, code]) if futures else code
+        try:
+            with contextlib.redirect_stdout(captured):
+                exec(compile(cell_source, filename, "exec"), ns)
+        except BaseException as exc:
+            error = short_error(exc)
+        text = captured.getvalue()
+        pieces.append(text)
+        emit(
+            {
+                "event": "cell",
+                "cell": number,
+                "text": text[:MAX_OUTPUT],
+                "truncated": len(text) > MAX_OUTPUT,
+                "error": error,
+                "snippet": cell_snippet(code),
+            }
+        )
+
+    text = "".join(pieces)
     emit(
         {
             "event": "output",
@@ -179,14 +290,14 @@ def main() -> None:
         # rubric expressions are expected to be read-only, and re-evaluating
         # them on a restart could mutate the student's state before the
         # remaining function cases are called.
-        run_expr_checks(rubric, ns)
+        run_expr_checks(rubric, ns, case_insensitive)
 
     # 4. run all test cases
     for index, fn, check, args, expected in rubric.cases():
         if index < start:
             continue
         record = {"event": "case", "i": index, "fn": fn.name,
-                  "args": trunc(args), "expected": trunc(expected)}
+                  "args": trunc(args), "expected": trunc(expected, 500)}
         obj = ns.get(fn.name)
         if not callable(obj):
             record["status"] = "missing"
@@ -213,10 +324,11 @@ def main() -> None:
                     printed=printed.getvalue(),
                     tolerance=check.tolerance,
                     mode=check.mode,
+                    ignore_case=case_insensitive or check.ignore_case,
                 )
                 else "fail"
             )
-            record["got"] = trunc(got)
+            record["got"] = trunc(got, 500)
         record["printed"] = printed.getvalue()[:500]
         emit(record)
 

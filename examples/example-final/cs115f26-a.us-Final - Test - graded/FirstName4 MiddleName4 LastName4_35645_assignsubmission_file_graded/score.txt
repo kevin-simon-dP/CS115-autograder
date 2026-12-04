@@ -1,7 +1,11 @@
 Auto-graded: 22/30
 Final:       22/30
 [+] full   [-] lost points   [ ] grade by hand
-!! notebook raised while loading: NameError: name 'visitors_today' is not defined
+!! 4 notebook cell(s) raised errors (remaining cells were still graded): 18, 20, 26, 28
+     cell 18 (print(f' The new count of visitors is {visitors_today}')): NameError: name 'visitors_today' is not defined
+     cell 20 (print(f' The list of artists after addition is {artist_list}')): NameError: name 'artist_list' is not defined
+     cell 26 (print(' Here are all the unsold artworks:')): NameError: name 'find_all_unsold' is not defined
+     cell 28 (print(f" The total amount of sold artworks is: {calc_sold_value(gallery.get('art): NameError: name 'calc_sold_value' is not defined
 
 convert_lbs_to_kg_gm
   [+] 5/5  converts 5 lbs to 2 kg and 267.96 g
@@ -13,7 +17,7 @@ check_divisible_in_list
 world_capitals
   [+] 1/1  prints the capital of France
   [+] 1/1  prints the capital of Norway
-  [+] 3/3  prints 'Not found.' for USA
+  [+] 3/3  prints 'Not found' for USA
 
 describe_temperature
   [+] 1/1  8 -> Brrrr... It's freezing
@@ -26,11 +30,9 @@ gallery
   [+] 1/1  a. prints the gallery name and Open/Closed
   [+] 1/1  b. prints the title of artwork A102
   [-] 0/1  c. prints visitors_today + 1
-        missing expected output:
-          'The new count of visitors is 129'
+        missing expected output: 'The new count of visitors is 129'
   [-] 0/1  d. prints the artists with Dev added
-        missing expected output:
-          "The list of artists after addition is ['Ana', 'Ben', 'Chloe', 'Dev']"
+        missing expected output: "The list of artists after addition is ['Ana', 'Ben', 'Chloe', 'Dev']"
   [-] 0/1  e1. A104 has title, artist and year
         gallery["artworks"]["A104"] raised KeyError: 'A104'
   [-] 0/1  e2. A104 has price and sold
@@ -42,8 +44,7 @@ gallery
   [-] 0/0.5  f2. adds the 'sale' tag to A101 (half of f)
         "sale" in gallery["artworks"]["A101"]["tags"] -> False, want True
   [-] 0/1  g. prints the titles of all unsold artworks
-        missing expected output:
-          'Here are all the unsold artworks:\nQuiet Garden\nRed Echo'
+        missing expected output: 'Here are all the unsold artworks:\nQuiet Garden\nRed Echo'
+        closest actual:          'Here are all the unsold artworks:'
   [-] 0/1  h. prints the total price of sold artworks
-        missing expected output:
-          'The total amount of sold artworks is 1150.0:'
+        missing expected output: 'The total amount of sold artworks is: 1150'

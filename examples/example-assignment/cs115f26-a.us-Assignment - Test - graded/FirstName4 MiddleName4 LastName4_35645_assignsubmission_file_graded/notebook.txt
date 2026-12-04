@@ -1,5 +1,0 @@
-notebook: notebook_test.ipynb
-kernel language: python
-cells: 2 total, 1 code
-skipped cells and lines:
-  (none)

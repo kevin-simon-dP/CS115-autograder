@@ -1,4 +1,4 @@
-notebook: CS115-Final-FirstName3_LastName3.ipynb
+notebook: FirstName3.LastName3-CS 115 Final Exam.ipynb
 kernel language: python
 cells: 28 total, 13 code
 skipped cells and lines:

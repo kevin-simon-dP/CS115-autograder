@@ -12,7 +12,7 @@ check_divisible_in_list
 world_capitals
   [+] 1/1  prints the capital of France
   [+] 1/1  prints the capital of Norway
-  [+] 3/3  prints 'Not found.' for USA
+  [+] 3/3  prints 'Not found' for USA
 
 describe_temperature
   [+] 1/1  8 -> Brrrr... It's freezing
@@ -25,9 +25,8 @@ gallery
   [+] 1/1  a. prints the gallery name and Open/Closed
   [+] 1/1  b. prints the title of artwork A102
   [-] 0/1  c. prints visitors_today + 1
-        missing expected output:
-          'The new count of visitors is 129'
-        closest actual for 'The new count of visitors is 129': 'The new count of visitors is 130'
+        missing expected output: 'The new count of visitors is 129'
+        closest actual:          'The new count of visitors is 130'
   [+] 1/1  d. prints the artists with Dev added
   [+] 1/1  e1. A104 has title, artist and year
   [+] 1/1  e2. A104 has price and sold

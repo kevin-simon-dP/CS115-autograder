@@ -26,3 +26,28 @@ SECTIONS = [
     ]),
 ]
 ```
+
+# Cell-by-cell grading
+Notebooks are executed one code cell at a time. If a cell raises, the error is
+recorded and the remaining cells still run, so later independent questions are
+graded normally. `score.txt` lists every failing cell at the top (cell number,
+first line of its code, and the exception). A cell that hangs still ends the
+run because Python cannot interrupt it safely, but output from the cells that
+already completed is kept and the report names the cell that timed out.
+Syntax errors are handled the same way: the cell is kept, the harness reports
+it, and the remaining cells are still graded. A notebook that cannot be read
+at all (for example invalid JSON) still gets a `score.txt` at 0 with the
+reason, instead of being skipped silently.
+On the console, a submission whose notebook had a cell error, a timed-out cell,
+a test call that raised or timed out, or an expression that raised is tagged
+`[SCORED|ERR]` (otherwise `[SCORED]`) so it can be singled out for inspection.
+
+# Markdeep summary
+Pass `--markdeep` to also write `summary.md.html` next to `summary.txt`. It is
+a self-rendering Markdeep document of the same summary.
+
+# Case-insensitive grading
+Pass `--case-insensitive` to lowercase both the expected and actual values
+before comparing. It applies to diff text, printed output, and value compares
+(`eq`, `typeEq`, `subset`, `in`), including strings nested in lists and dicts.
+Displayed output keeps the student's original casing.

@@ -1,4 +1,4 @@
-# Extracted from notebook: CS115-Final-FirstName4_LastName4.ipynb
+# Extracted from notebook: FirstName4.LastName4-CS 115 Final Exam.ipynb
 
 # %% [cell 3]
 def convert_lbs_to_kg_gm(lb_value):
@@ -24,9 +24,9 @@ check_divisible_in_list(10, 63)
 
 # %% [cell 7]
 world_capitals = {'Greece': 'Athens', 'France': 'Paris', 'United Kingdom': 'London', 'Norway': 'Oslo', 'Japan': 'Tokyo', 'China': 'Beijing'}
-print(f" The capital of France is {world_capitals.get('France', 'Not found.')}")
-print(f" The capital of Norway is {world_capitals.get('Norway', 'Not found.')}")
-(lambda __v: None if __v is None else print(repr(__v)))(print(f" The capital of USA is {world_capitals.get('USA', 'Not found.')}"))
+print(f" The capital of France is {world_capitals.get('France', 'Not found')}")
+print(f" The capital of Norway is {world_capitals.get('Norway', 'Not found')}")
+(lambda __v: None if __v is None else print(repr(__v)))(print(f" The capital of USA is {world_capitals.get('USA', 'Not found')}"))
 
 # %% [cell 9]
 def describe_temperature(temp_float):
@@ -114,5 +114,5 @@ print(' Here are all the unsold artworks:')
 (lambda __v: None if __v is None else print(repr(__v)))(find_all_unsold(gallery.get('artworks')))
 
 # %% [cell 28]
-(lambda __v: None if __v is None else print(repr(__v)))(print(f" The total amount of sold artworks is {calc_sold_value(gallery.get('artworks'))}:"))
+(lambda __v: None if __v is None else print(repr(__v)))(print(f" The total amount of sold artworks is: {calc_sold_value(gallery.get('artworks'))}"))
 

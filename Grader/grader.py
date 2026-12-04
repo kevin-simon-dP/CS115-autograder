@@ -21,12 +21,24 @@ class HarnessResult:
     signatures: dict[str, dict] = field(default_factory=dict)   # fn name -> record
     cases: dict[int, dict] = field(default_factory=dict)        # case index -> record
     exprs: dict[int, dict] = field(default_factory=dict)        # rubric check index -> record
-    output: str = ""                   # stdout produced by the student's script
-    output_truncated: bool = False     # student printed more than the harness keeps
-    load_error: str | None = None      # student script raised while loading
-    load_timeout: bool = False         # student top-level code hung
+    cell_output: dict[int | None, str] = field(default_factory=dict)   # cell -> stdout
+    cell_errors: dict[int | None, str] = field(default_factory=dict)   # cell -> error
+    cell_snippets: dict[int | None, str] = field(default_factory=dict)  # cell -> first line
+    cell_order: list[int | None] = field(default_factory=list)  # execution order
+    started_cells: list[int | None] = field(default_factory=list)  # for hang reports
+    output_fallback: str = ""          # aggregate output from older harnesses
+    output_truncated: bool = False     # some cell printed more than the harness keeps
+    load_error: str | None = None      # notebook preamble raised while loading
+    load_timeout: bool = False         # a cell hung before the run finished
     harness_error: str | None = None   # harness itself crashed (stderr tail)
     runs: int = 0
+
+    @property
+    def output(self) -> str:
+        """stdout from the cells that ran, in execution order."""
+        if self.cell_order:
+            return "".join(self.cell_output.get(number, "") for number in self.cell_order)
+        return self.output_fallback
 
 
 def build_env(extra_pythonpath: Path | None) -> dict | None:
@@ -48,6 +60,7 @@ def run_harness(
     cwd: Path | None = None,
     extra_pythonpath: Path | None = None,
     max_restarts: int = 5,
+    case_insensitive: bool = False,
 ) -> HarnessResult:
     script = script.resolve()
     rubric_path = rubric_path.resolve()
@@ -58,9 +71,20 @@ def run_harness(
 
     while True:
         result.runs += 1
+        # Cell records describe the current run; cases accumulate across restarts.
+        result.cell_output.clear()
+        result.cell_errors.clear()
+        result.cell_snippets.clear()
+        result.cell_order.clear()
+        result.started_cells.clear()
+        result.output_fallback = ""
+        result.output_truncated = False
+        command = [python, str(HARNESS), str(script), str(rubric_path), str(start)]
+        if case_insensitive:
+            command.append("--case-insensitive")
         try:
             proc = subprocess.run(
-                [python, str(HARNESS), str(script), str(rubric_path), str(start)],
+                command,
                 cwd=str(cwd or script.parent),
                 env=env,
                 stdin=subprocess.DEVNULL,
@@ -86,9 +110,27 @@ def run_harness(
                 loaded = True
             elif event == "load_error":
                 result.load_error = record["error"]
+            elif event == "cell_start":
+                number = record.get("cell")
+                if number not in result.started_cells:
+                    result.started_cells.append(number)
+            elif event == "cell":
+                number = record.get("cell")
+                if number not in result.cell_output:
+                    result.cell_order.append(number)
+                result.cell_output[number] = record.get("text", "")
+                if record.get("truncated"):
+                    result.output_truncated = True
+                if record.get("error"):
+                    result.cell_errors[number] = record["error"]
+                    result.cell_snippets[number] = record.get("snippet", "")
+                else:
+                    result.cell_errors.pop(number, None)
+                    result.cell_snippets.pop(number, None)
             elif event == "output":
-                result.output = record.get("text", "")
-                result.output_truncated = bool(record.get("truncated"))
+                result.output_fallback = record.get("text", "")
+                if not result.cell_order:
+                    result.output_truncated = bool(record.get("truncated"))
             elif event == "signature":
                 result.signatures[record["fn"]] = record
             elif event == "expr":
@@ -139,6 +181,7 @@ class Report:
     total: float
     penalty: float = 0.0                            # filename penalty, in points
     notes: list[str] = field(default_factory=list)  # whole-submission problems
+    errored: bool = False                           # a cell/call raised or timed out
 
     def auto_earned(self) -> float:
         return sum(line.earned for line in self.lines if line.earned is not None)
@@ -190,17 +233,32 @@ class Report:
         return "\n".join(out) + "\n"
 
 
-def describe_case(record: dict) -> str:
+def describe_case(record: dict, compare: str = "eq") -> str:
+    """One failed case, with the test case, expected and actual on their own lines."""
     status = record["status"]
+    printed = record.get("printed", "")
+    labels = ("test case:", "expected:", "actual:", "printed:", "raised:", "result:")
+    width = max(len(label) for label in labels)
+
+    def row(label: str, value) -> str:
+        return f"{label}{' ' * (width - len(label))} {value}"
+
+    lines = [row("test case:", record["args"])]
     if status == "fail":
-        text = f"{record['args']} -> {record['got']}, want {record['expected']}"
+        if compare == "printed":
+            actual = repr(printed.strip()) if printed.strip() else "(nothing printed)"
+        else:
+            actual = record["got"]
+        lines += [row("expected:", record["expected"]), row("actual:", actual)]
+        if compare != "printed" and printed.strip():
+            lines.append(row("printed:", repr(printed.strip()[:200])))
     elif status == "error":
-        text = f"{record['args']} raised {record['got']}"
+        lines.append(row("raised:", record["got"]))
+        if printed.strip():
+            lines.append(row("printed:", repr(printed.strip()[:200])))
     else:  # timeout / missing / not run
-        text = f"{record['args']} {status}"
-    if record.get("printed"):
-        text += f"  (printed {record['printed'].strip()[:60]!r})"
-    return text
+        lines.append(row("result:", status))
+    return "\n".join(lines)
 
 
 # string of student's code for manual grading
@@ -226,7 +284,8 @@ def filename_ok(pattern: str, file_name: str, student_name: str) -> bool:
 
 # write result of one row
 def score_line(fn, check, index: int, result: HarnessResult, records: list[dict],
-               fn_records: list[dict], source: str) -> LineScore:
+               fn_records: list[dict], source: str,
+               case_insensitive: bool = False) -> LineScore:
     line = LineScore(fn.name, check.label, 0, check.points)
 
     if check.kind == "signature":
@@ -243,10 +302,10 @@ def score_line(fn, check, index: int, result: HarnessResult, records: list[dict]
         if bad and all(r["status"] == "missing" for r in bad):
             line.note = "function not defined"
         elif bad:
-            details = [describe_case(r) for r in bad[:3]]
+            details = [describe_case(r, check.compare) for r in bad[:3]]
             if len(bad) > 3:
                 details.append(f"... and {len(bad) - 3} more")
-            line.note = "\n".join(details)
+            line.note = "\n\n".join(details)
         else:
             line.earned = check.points
 
@@ -266,7 +325,7 @@ def score_line(fn, check, index: int, result: HarnessResult, records: list[dict]
             check.expected,
             mode=check.mode,
             ordered=check.ordered,
-            ignore_case=check.ignore_case,
+            ignore_case=case_insensitive or check.ignore_case,
         )
         if found.ok:
             line.earned = check.points
@@ -301,9 +360,33 @@ def score_line(fn, check, index: int, result: HarnessResult, records: list[dict]
     return line
 
 
+def _describe_cell_errors(result: HarnessResult, limit: int = 10) -> str:
+    """One note listing the cells that raised, with their first code line."""
+    numbers = list(result.cell_errors)
+    if numbers == [None]:
+        return f"script raised an error: {result.cell_errors[None]}"
+    shown = ", ".join(str(number) for number in numbers[:limit])
+    if len(numbers) > limit:
+        shown += ", ..."
+    lines = [
+        f"{len(numbers)} notebook cell(s) raised errors "
+        f"(remaining cells were still graded): {shown}"
+    ]
+    for number in numbers[:limit]:
+        snippet = result.cell_snippets.get(number, "")
+        where = f"cell {number}"
+        if snippet:
+            where += f" ({snippet})"
+        lines.append(f"     {where}: {result.cell_errors[number]}")
+    if len(numbers) > limit:
+        lines.append(f"     ... and {len(numbers) - limit} more")
+    return "\n".join(lines)
+
+
 # results -> report
 def score(rubric: Rubric, result: HarnessResult, *, source: str,
-          file_name: str, student_name: str) -> Report:
+          file_name: str, student_name: str,
+          case_insensitive: bool = False) -> Report:
     # Group case results by the rubric line they belong to.
     by_check: dict[int, list[dict]] = {}
     for index, fn, check, args, expected in rubric.cases():
@@ -317,13 +400,21 @@ def score(rubric: Rubric, result: HarnessResult, *, source: str,
         for index, check in [(i, c) for i, f, c in rubric.checks() if f is fn]:
             lines.append(score_line(fn, check, index, result,
                                     by_check.get(id(check), []),
-                                    fn_records, source))
+                                    fn_records, source,
+                                    case_insensitive=case_insensitive))
 
     notes: list[str] = []
     if result.load_error:
         notes.append(f"notebook raised while loading: {result.load_error}")
     if result.load_timeout:
-        notes.append("notebook's top-level code timed out; no functions could be called")
+        if result.started_cells:
+            number = result.started_cells[-1]
+            where = "script" if number is None else f"cell {number}"
+            notes.append(f"{where} timed out; later cells were not graded")
+        else:
+            notes.append("notebook timed out before any cell completed")
+    if result.cell_errors:
+        notes.append(_describe_cell_errors(result))
     if result.harness_error:
         last = (result.harness_error.strip().splitlines() or ["?"])[-1]
         notes.append(f"harness crashed: {last}")
@@ -340,7 +431,19 @@ def score(rubric: Rubric, result: HarnessResult, *, source: str,
                          f"     got:      {file_name}\n"
                          f"     expected: {expected}")
 
-    return Report(lines, rubric.total(), penalty, notes)
+    errored = bool(
+        result.load_error
+        or result.load_timeout
+        or result.harness_error
+        or result.cell_errors
+        or any(
+            record.get("status") in ("error", "timeout")
+            for record in result.cases.values()
+        )
+        or any(record.get("status") == "error" for record in result.exprs.values())
+    )
+
+    return Report(lines, rubric.total(), penalty, notes, errored=errored)
 
 
 if __name__ == "__main__":

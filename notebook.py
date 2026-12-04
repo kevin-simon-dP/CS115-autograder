@@ -29,15 +29,17 @@ _CELL_MAGIC_RE = re.compile(r"^[ \t]*%%")
 _LINE_MAGIC_RE = re.compile(r"^[ \t]*%")
 _SHELL_ESCAPE_RE = re.compile(r"^[ \t]*!")
 _GET_IPYTHON_RE = re.compile(r"^[ \t]*get_ipython[ \t]*\(")
-_TRACEBACK_LINE_RE = re.compile(r"line (\d+)")
-
 # Matches Jupyter's displayhook: show the repr of a cell's final expression,
 # but not when it evaluates to None.
 _DISPLAY_WRAPPER = "(lambda __v: None if __v is None else print(repr(__v)))"
 
 
 class NotebookError(Exception):
-    """Raised when a notebook cannot be turned into a runnable script."""
+    """Raised when a notebook cannot be read or prepared as a whole.
+
+    Syntax errors in an individual cell are not fatal: the cell is kept as-is
+    so the grader can report it and continue with the other cells.
+    """
 
     def __init__(self, message: str, cell: int | None = None) -> None:
         super().__init__(message)
@@ -52,17 +54,8 @@ class NotebookScript:
     notebook_cells: int
     code_cells: int
     skipped: list[str] = field(default_factory=list)
-    line_to_cell: dict[int, int] = field(default_factory=dict)
     language: str = "python"
-
-    def failing_cells(self, stderr: str) -> list[int]:
-        """Map line numbers in a traceback back to notebook cell numbers."""
-        cells: list[int] = []
-        for match in _TRACEBACK_LINE_RE.finditer(stderr):
-            cell = self.line_to_cell.get(int(match.group(1)))
-            if cell is not None and cell not in cells:
-                cells.append(cell)
-        return cells
+    errors: list[str] = field(default_factory=list)
 
     def describe(self, notebook_name: str) -> str:
         lines = [
@@ -75,6 +68,9 @@ class NotebookScript:
             lines.extend(f"  {item}" for item in self.skipped)
         else:
             lines.append("  (none)")
+        if self.errors:
+            lines.append("cell syntax errors (kept for the grader to report):")
+            lines.extend(f"  {item}" for item in self.errors)
         return "\n".join(lines) + "\n"
 
 
@@ -215,6 +211,7 @@ def build_notebook_script(path: Path) -> NotebookScript:
     seen_futures: set[str] = set()
     prepared: list[tuple[int, str]] = []
     skipped: list[str] = []
+    errors: list[str] = []
     code_cells = 0
 
     for number, cell in enumerate(cells, start=1):
@@ -231,7 +228,15 @@ def build_notebook_script(path: Path) -> NotebookScript:
             skipped.append(f"cell {number}: {line} (line dropped)")
         if not cleaned.strip():
             continue
-        prepared.append((number, _prepare_cell(cleaned, number, futures, seen_futures)))
+        try:
+            prepared_code = _prepare_cell(cleaned, number, futures, seen_futures)
+        except NotebookError as exc:
+            # Keep the cell as written; the harness compiles cells one at a
+            # time and will report this cell's syntax error without stopping
+            # the later cells.
+            errors.append(str(exc))
+            prepared_code = cleaned
+        prepared.append((number, prepared_code))
 
     lines: list[str] = [f"# Extracted from notebook: {path.name}"]
     if futures:
@@ -239,15 +244,12 @@ def build_notebook_script(path: Path) -> NotebookScript:
         lines.extend(futures)
     lines.append("")
 
-    line_to_cell: dict[int, int] = {}
     for number, code in prepared:
         if not code.strip():
             continue
         lines.append(f"# %% [cell {number}]")
-        line_to_cell[len(lines)] = number
         for code_line in code.rstrip("\n").splitlines():
             lines.append(code_line)
-            line_to_cell[len(lines)] = number
         lines.append("")
 
     return NotebookScript(
@@ -255,6 +257,6 @@ def build_notebook_script(path: Path) -> NotebookScript:
         notebook_cells=len(cells),
         code_cells=code_cells,
         skipped=skipped,
-        line_to_cell=line_to_cell,
         language=language,
+        errors=errors,
     )

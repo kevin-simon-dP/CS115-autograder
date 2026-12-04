@@ -1,4 +1,4 @@
-# Extracted from notebook: CS115-Final-FirstName5_LastName5.ipynb
+# Extracted from notebook: FirstName5.LastName5-CS 115 Final Exam.ipynb
 
 # %% [cell 3]
 weight = 5
@@ -78,5 +78,5 @@ print(' Here are all the unsold artworks:')
 (lambda __v: None if __v is None else print(repr(__v)))(find_all_unsold(gallery.get('artworks')))
 
 # %% [cell 28]
-(lambda __v: None if __v is None else print(repr(__v)))(print(f" The total amount of sold artworks is {calc_sold_value(gallery.get('artworks'))}:"))
+(lambda __v: None if __v is None else print(repr(__v)))(print(f" The total amount of sold artworks is: {calc_sold_value(gallery.get('artworks'))}"))
 
